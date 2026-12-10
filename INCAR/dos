@@ -1,0 +1,40 @@
+#### initial I/O ####
+SYSTEM = dos
+NCORE  = 14
+ISTART = 0
+ICHARG = 11
+
+LWAVE  = .TRUE.
+LCHARG = .TRUE.
+
+LORBIT = 11
+NBANDS = 500
+NEDOS  = 2000
+
+
+#### Electronic relaxation ####
+ENCUT  = 450
+EDIFF  = 1E-6
+NELM   = 300
+ALGO   = Fast
+
+ISMEAR = -5
+SIGMA  = 0.2            # Metal: 0.2; non-metal: 0.05
+
+ISYM   = 0
+IVDW   = 12
+
+LDIPOL = .TRUE.
+IDIPOL = 3
+
+
+#### Ionic relaxation ####
+EDIFFG = -0.02
+IBRION = -1
+POTIM  = 0.2
+NSW    = 0
+ISIF   = 2
+
+
+#### Magnetism ####
+ISPIN  = 2              # Spin

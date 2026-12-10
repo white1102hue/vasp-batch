@@ -1,0 +1,48 @@
+#### initial I/O ####
+SYSTEM = neb
+NCORE  = 7
+ISTART = 0
+ICHARG = 2
+
+LWAVE  = .FALSE.
+LCHARG = .FALSE.
+
+
+#### Electronic relaxation ####
+ENCUT  = 450
+EDIFF  = 1E-6
+NELM   = 300
+ALGO   = Fast
+
+ISMEAR = 1              # Metal: 1; non-metal: 0
+SIGMA  = 0.2            # Metal: 0.2; non-metal: 0.05
+
+ISYM   = 0
+IVDW   = 12
+
+LDIPOL = .TRUE.
+IDIPOL = 3
+
+
+#### Ionic relaxation ####
+EDIFFG = -0.03
+IBRION = 3
+POTIM  = 0
+NSW    = 500
+ISIF   = 2
+
+
+#### VTST / CI-NEB ####
+IOPT   = 1
+ICHAIN = 0
+LCLIMB = .TRUE.
+SPRING = -5
+IMAGES = 4
+
+LREAL  = .FALSE.
+
+
+#### Magnetism ####
+ISPIN  = 2              # Spin
+
+

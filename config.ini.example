@@ -1,0 +1,221 @@
+# 默认配置。字面百分号可写成 %%，例如 Slurm 的 %%j。
+
+# Slurm 作业提交和 MPI 参数。
+[slurm]
+# 节点数。
+nodes = 1
+# MPI 进程总数。
+ntasks = 28
+# 每个 MPI 进程的 CPU 数。
+cpus_per_task = 1
+# 分区，多个分区用逗号分隔。
+partition = normal,normal1,normal2,normal3,normal4
+# 最长运行时间，留空使用集群默认值。
+time =
+# 标准输出文件名。
+output = %%j.out
+# 标准错误文件名。
+error = %%j.err
+# sbatch 命令或路径。
+sbatch = sbatch
+# MPI 启动命令，本地单进程可填 direct。
+mpi_cmd = mpirun
+
+# 标准 VASP 运行设置。
+[vasp]
+# Intel 环境初始化脚本。
+intel_setvars = /data/app/intel2022.3.1/setvars.sh
+# VASP 可执行文件目录。
+bin_dir = /data/app/vasp.6.1.0/bin
+# 环境模块，用空格分隔。
+modules =
+# VASP 命令或路径。
+command = vasp_std
+# 批量扫描时忽略的目录名模式。
+skip_dirs = input,contcars,dist,tmp*,temp,temp_*,*.tmp
+# 续算时是否更新 NEB 端点。
+restart_endpoints = no
+# 是否允许在 Slurm 外运行。
+allow_local = no
+# 未收敛时是否返回非零退出码。
+fail_on_unconverged = yes
+
+# 带 VTST 的 VASP，用于 NEB 和 Dimer。
+[vasp_vtst]
+# Intel 环境初始化脚本。
+intel_setvars =
+# VASP 可执行文件目录。
+bin_dir =
+# 环境模块，用空格分隔。
+modules = intel/2020u4 vasp/vtst/6.1.0
+# VASP 命令或路径。
+command = vasp_std
+
+# LOBSTER 运行和 lobsterin 参数。
+[lobster]
+# LOBSTER 命令或路径。
+command = lobster
+# MPI 进程数。
+ntasks = 1
+# 每个进程的 CPU 数。
+cpus_per_task = 28
+# 最长运行时间。
+time = 24:00:00
+# COHP 能量窗口下限（eV）。
+cohp_start_energy = -15
+# COHP 能量窗口上限（eV）。
+cohp_end_energy = 5
+# 投影基组。
+basis_set = pbeVaspFit2015
+# 高斯展宽（eV）。
+gaussian_smearing_width = 0.1
+# 自动选择 COHP 原子对的表达式。
+cohp_generator = from 0.1 to 3.5 orbitalwise
+
+# CP2K 运行设置。
+[cp2k]
+# 环境模块，用空格分隔。
+modules = gcc/10.2.0
+# GCC 动态库目录。
+gcc_lib_dir = /data/app/gcc10.2.0/lib64
+# Intel 环境初始化脚本。
+intel_setvars = /data/soft/intel/oneapi2022/setvars.sh
+# CP2K 安装目录。
+root = /data/app/cp2k-oneapi/cp2k-2023.2
+# CP2K 命令或路径。
+command = cp2k.psmp
+
+# Gaussian 运行设置。
+[gaussian]
+# Gaussian 命令或路径，留空自动查找 g16 或 g09。
+command =
+# Gaussian 安装根目录。
+root =
+
+# GROMACS 运行设置。
+[gromacs]
+# 环境模块，用空格分隔。
+modules = gcc/13.2.0 openmpi/4.1.6-gcc13.2.0
+# GMXRC 环境脚本。
+gmxrc = $HOME/software/GROMACS-2026.4/install/bin/GMXRC
+# GROMACS 命令或路径。
+command = gmx_mpi
+# 默认输入文件前缀。
+deffnm = md
+# 是否检查 CPU 的 AVX-512 支持。
+check_avx512 = yes
+
+# LAMMPS 运行设置。
+[lammps]
+# 环境模块，用空格分隔。
+modules = gcc/13.2.0 openmpi/4.1.6-gcc13.2.0
+# LAMMPS 安装根目录。
+root = $HOME/software/LAMMPS-22Jul2025_update6
+# LAMMPS 命令或路径，留空查找 lmp_mpi。
+command =
+# Conda 初始化脚本。
+conda_sh = $HOME/miniconda3/etc/profile.d/conda.sh
+# Conda 环境名。
+conda_env = ase
+# 默认输入文件。
+input = in.lammps
+
+# RASPA2 运行设置。
+[raspa]
+# RASPA2 环境初始化脚本。
+setup = $HOME/software/RASPA2/load_raspa2.sh
+# RASPA2 安装根目录。
+root =
+# RASPA2 命令或路径，留空查找 simulate。
+command =
+# MPI 进程数。
+ntasks = 1
+# 默认输入文件。
+input = simulation.input
+
+# 外部输入文件准备工具。可用 PATH 中的命令名或指定路径。
+[tools]
+# VASPKIT 命令或路径。
+vaspkit = vaspkit
+# VTST nebmake.pl 命令或路径。
+nebmake = nebmake.pl
+
+# 调用 VASPKIT 102 生成 KPOINTS。INCAR 中的正值 KSPACING 优先。
+[kpoints]
+# 是否生成 KPOINTS。
+enabled = yes
+# 网格类型：1 为 Monkhorst-Pack，2 为 Gamma 中心。
+scheme = 2
+# 常规网格间距，单位为 2π/Å。
+kspacing = 0.035
+# DOS 和 ICOHP 网格间距，单位为 2π/Å。
+dos_kspacing = 0.035
+# 是否向 VASPKIT 传入间距 0，只用 Gamma 点。
+gamma_only = no
+
+# 调用 VASPKIT 103 按 POSCAR 元素顺序准备 POTCAR。
+[potcar]
+# 是否生成 POTCAR。赝势库由 VASPKIT 配置。
+enabled = yes
+
+# 频率计算默认按元素固定，其他计算调用 VASPKIT 402 按底部层数或 z 高度范围固定。
+[fix_atoms]
+# 是否固定原子。
+enabled = yes
+# 固定方式：layers 按层，heights 按高度范围。
+mode = layers
+# 要固定的底部层数。
+bottom_layers = 2
+# 按层固定的容差（Å），VASPKIT 1.4+ 自动换算为分数坐标。
+layer_tol = 0.5
+# 按高度固定的 z 下限。
+z_min = 0.0
+# 按高度固定的 z 上限。
+z_max = 0.5
+# 高度坐标类型：fractional 为分数坐标，cartesian 为笛卡尔坐标（Å）。
+height_coord = fractional
+# 频率固定方式：elements 按元素固定，vaspkit 调用 VASPKIT 402。
+freq_mode = elements
+# 频率计算中保持自由的元素，逗号或空白分隔，不区分大小写。其余元素全部固定。
+freq_free_elements = H,C,N,O,S
+# 启用固定的计算类型，逗号分隔。
+apply_types = opt,freq,dimer,neb
+# 自定义标准输入，分号分行。支持 {poscar}、{layer_tol}、{bottom_layers}、{z_min}、{z_max}。
+custom_stdin =
+
+# 根据 POSCAR 的元素自动设置 ISPIN 和 MAGMOM。
+[magnetism]
+# 是否启用自动自旋设置。
+enabled = yes
+# 启用自旋极化的元素，逗号分隔，元素名不区分大小写。
+magnetic_elements = V,Cr,Mn,Fe,Co,Ni,Mo,Rh,W,Re,Os,Ir,Ce,Pr,Nd,Pm,Sm,Eu,Gd,Tb,Dy,Ho,Er,Tm,Yb,U
+# 各磁性元素的初始磁矩（μB），格式为 元素:磁矩，逗号分隔。
+element_magmom = V:3,Cr:5,Mn:5,Fe:4,Co:3,Ni:2,Mo:1,Ru:0,Rh:1,W:1,Re:1,Os:1,Ir:1,Ce:1,Pr:2,Nd:3,Sm:5,Eu:6,Gd:7,Tb:6,Dy:5,Ho:4,Er:3,Tm:2,Yb:1,U:3
+# 未单独指定磁矩的磁性元素的初始磁矩（μB）。
+default_magmom = 3
+# 自旋极化计算中非磁性元素的初始磁矩（μB）。
+nonmagnetic_magmom = 0
+# ISPIN = 2 时是否写入 MAGMOM。
+set_magmom = yes
+
+# 调用外部工具生成 NEB 图像，并设置 INCAR。
+[neb]
+# 中间图像数，不含端点。
+images = 4
+# 插值方式：vaspkit（任务 505）或 nebmake。
+method = vaspkit
+# 初始结构路径，相对于任务目录。
+initial_poscar = POSCAR_IS
+# 终止结构路径，相对于任务目录。
+final_poscar = POSCAR_FS
+# INCAR 的 SPRING。
+spring = -5
+# INCAR 的 LCLIMB（.TRUE. 或 .FALSE.）。
+lclimb = .TRUE.
+# 自定义 VASPKIT 标准输入，分号分行。支持 {initial}、{final}、{images}。
+custom_stdin =
+
+# 菜单生成 VASP 输入文件时使用的全局 INCAR 设置。
+[vasp_gen]
+# 用分号分隔 KEY=VALUE，例如 ENCUT=520; EDIFF=1E-6。NEB 专用参数优先。
+incar_overrides = ISPIN=2
