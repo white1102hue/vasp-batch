@@ -44,6 +44,19 @@ DEFAULTS = {
         "modules": "intel/2020u4 vasp/vtst/6.1.0",
         "command": "vasp_std",
     },
+    "vasp_coarse": {
+        "nodes": "1",
+        "ntasks": "28",
+        "cpus_per_task": "1",
+        "partition": "n28-5120",
+        "output": "%J.stdout",
+        "error": "%J.stderr",
+        "intel_setvars": "",
+        "bin_dir": "/apps/vasp/5.4.1",
+        "modules": "openmpi/1.8.8-intel2015u3",
+        "command": "vasp_std",
+        "use_machinefile": "yes",
+    },
     "lobster": {
         "command": "lobster",
         "ntasks": "1",
@@ -88,7 +101,7 @@ DEFAULTS = {
     "tools": {"vaspkit": "vaspkit", "nebmake": "nebmake.pl"},
     "kpoints": {
         "enabled": "yes", "scheme": "2", "kspacing": "0.035", "dos_kspacing": "0.035",
-        "gamma_only": "no",
+        "coarse_kspacing": "0.06", "gamma_only": "no",
     },
     "potcar": {"enabled": "yes"},
     "fix_atoms": {
@@ -101,7 +114,7 @@ DEFAULTS = {
         "height_coord": "fractional",
         "freq_mode": "elements",
         "freq_free_elements": "H,C,N,O,S",
-        "apply_types": "opt,freq,dimer,neb",
+        "apply_types": "opt,coarse,freq,dimer,neb",
         "custom_stdin": "",
     },
     "magnetism": {
@@ -138,6 +151,13 @@ CONFIG_COMMENTS = {
     "vasp_vtst": (
         "带 VTST 的 VASP，用于 NEB 和 Dimer。",
         "Intel 环境初始化脚本。", "VASP 可执行文件目录。", "环境模块，用空格分隔。", "VASP 命令或路径。",
+    ),
+    "vasp_coarse": (
+        "粗优化专用 VASP 5.4.1 运行设置。",
+        "节点数。", "MPI 进程总数。", "每个 MPI 进程的 CPU 数。", "分区，多个分区用逗号分隔。",
+        "标准输出文件名。", "标准错误文件名。", "Intel 环境初始化脚本。",
+        "VASP 可执行文件目录。", "环境模块，用空格分隔。", "VASP 命令或路径。",
+        "Slurm 下是否用 srun 生成 nodefile 并传给 mpirun -machinefile。",
     ),
     "lobster": (
         "LOBSTER 运行和 lobsterin 参数。",
@@ -176,7 +196,8 @@ CONFIG_COMMENTS = {
         "调用 VASPKIT 102 生成 KPOINTS。INCAR 中的正值 KSPACING 优先。",
         "是否生成 KPOINTS。",
         "网格类型：1 为 Monkhorst-Pack，2 为 Gamma 中心。", "常规网格间距，单位为 2π/Å。",
-        "DOS 和 ICOHP 网格间距，单位为 2π/Å。", "是否向 VASPKIT 传入间距 0，只用 Gamma 点。",
+        "DOS 和 ICOHP 网格间距，单位为 2π/Å。", "粗优化网格间距，单位为 2π/Å，填 0 表示仅用 Gamma 点。",
+        "是否向 VASPKIT 传入间距 0，只用 Gamma 点。",
     ),
     "potcar": (
         "调用 VASPKIT 103 按 POSCAR 元素顺序准备 POTCAR。",

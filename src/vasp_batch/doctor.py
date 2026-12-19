@@ -10,6 +10,7 @@ from . import incar, prep, vasp
 
 PATHS = {
     "vasp": ("intel_setvars", "bin_dir"),
+    "vasp_coarse": ("intel_setvars", "bin_dir"),
     "vasp_vtst": ("intel_setvars", "bin_dir"),
     "cp2k": ("gcc_lib_dir", "intel_setvars", "root"),
     "gaussian": ("root",),

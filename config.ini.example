@@ -51,6 +51,31 @@ modules = intel/2020u4 vasp/vtst/6.1.0
 # VASP 命令或路径。
 command = vasp_std
 
+# 粗优化专用 VASP 5.4.1 运行设置。
+[vasp_coarse]
+# 节点数。
+nodes = 1
+# MPI 进程总数。
+ntasks = 28
+# 每个 MPI 进程的 CPU 数。
+cpus_per_task = 1
+# 分区，多个分区用逗号分隔。
+partition = n28-5120
+# 标准输出文件名。
+output = %%J.stdout
+# 标准错误文件名。
+error = %%J.stderr
+# Intel 环境初始化脚本。
+intel_setvars =
+# VASP 可执行文件目录。
+bin_dir = /apps/vasp/5.4.1
+# 环境模块，用空格分隔。
+modules = openmpi/1.8.8-intel2015u3
+# VASP 命令或路径。
+command = vasp_std
+# Slurm 下是否用 srun 生成 nodefile 并传给 mpirun -machinefile。
+use_machinefile = yes
+
 # LOBSTER 运行和 lobsterin 参数。
 [lobster]
 # LOBSTER 命令或路径。
@@ -150,6 +175,8 @@ scheme = 2
 kspacing = 0.035
 # DOS 和 ICOHP 网格间距，单位为 2π/Å。
 dos_kspacing = 0.035
+# 粗优化网格间距，单位为 2π/Å，填 0 表示仅用 Gamma 点。
+coarse_kspacing = 0.06
 # 是否向 VASPKIT 传入间距 0，只用 Gamma 点。
 gamma_only = no
 
@@ -179,7 +206,7 @@ freq_mode = elements
 # 频率计算中保持自由的元素，逗号或空白分隔，不区分大小写。其余元素全部固定。
 freq_free_elements = H,C,N,O,S
 # 启用固定的计算类型，逗号分隔。
-apply_types = opt,freq,dimer,neb
+apply_types = opt,coarse,freq,dimer,neb
 # 自定义标准输入，分号分行。支持 {poscar}、{layer_tol}、{bottom_layers}、{z_min}、{z_max}。
 custom_stdin =
 

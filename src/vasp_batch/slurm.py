@@ -14,6 +14,7 @@ from .vasp import command_args, positive_int
 SOLVERS = {
     "vasp-batch": ("sub_vasp.sh", "vasp_batch", "vasp"),
     "vasp": ("vasp6.1.0.sh", "vasp", "vasp"),
+    "vasp-coarse": ("vasp5.4.1.sh", "vasp_coarse", "vasp_coarse"),
     "vasp-vtst": ("vtst_vasp6.1.0.sh", "vasp_vtst", "vasp_vtst"),
     "lobster": ("sub_lobster.sh", "lobster_batch", "lobster"),
     "cp2k": ("cp2k.sh", "cp2k", "cp2k"),
@@ -28,6 +29,7 @@ VASP_ENV = {
 }
 ENVIRONMENT = {
     "vasp": VASP_ENV,
+    "vasp-coarse": VASP_ENV,
     "vasp-vtst": VASP_ENV,
     "vasp-batch": VASP_ENV,
     "lobster": {"LOBSTER_CMD": "command"},
@@ -63,9 +65,9 @@ def _export(name, value):
     return "export {0}=${{{0}-{1}}}".format(name, shlex.quote(value))
 
 
-def script_defaults(solver, config, vtst=False):
+def script_defaults(solver, config, vtst=False, coarse=False):
     _, job_name, section = SOLVERS[solver]
-    settings = config["vasp_vtst" if vtst else section]
+    settings = config["vasp_vtst" if vtst else ("vasp_coarse" if coarse else section)]
     slurm = config["slurm"]
     return {
         "job_name": settings.get("job_name", job_name),
@@ -80,15 +82,22 @@ def script_defaults(solver, config, vtst=False):
 def generate(args, config, *, default_args=()):
     solver = args.solver
     filename, _, section = SOLVERS[solver]
+    coarse = getattr(args, "coarse", False)
+    if args.vtst and coarse:
+        raise ValueError("--vtst and --coarse cannot be used together")
     if args.vtst:
         if solver != "vasp-batch":
             raise ValueError("--vtst is available for the vasp-batch solver")
         section = "vasp_vtst"
-    if args.binary and solver not in ("vasp-batch", "vasp", "vasp-vtst"):
+    if coarse:
+        if solver != "vasp-batch":
+            raise ValueError("--coarse is available for the vasp-batch solver")
+        section = "vasp_coarse"
+    if args.binary and solver not in ("vasp-batch", "vasp", "vasp-coarse", "vasp-vtst"):
         raise ValueError("--binary is available for VASP solvers")
     settings = config[section]
     slurm = config["slurm"]
-    defaults = script_defaults(solver, config, args.vtst)
+    defaults = script_defaults(solver, config, args.vtst, coarse)
     nodes = positive_int(args.nodes or defaults["nodes"])
     ntasks = positive_int(args.ntasks or defaults["ntasks"])
     threads = positive_int(args.cpus_per_task or defaults["cpus_per_task"])
@@ -126,6 +135,7 @@ def generate(args, config, *, default_args=()):
         values["SLURM_CPUS_PER_TASK"] = str(threads)
     if solver == "vasp-batch":
         values["VTST_MODE"] = "1" if args.vtst else "0"
+        values["COARSE_MODE"] = "1" if coarse else "0"
         values["SKIP_DIRS"] = config["vasp"]["skip_dirs"]
     if args.binary:
         values["VASP_CMD"] = args.binary

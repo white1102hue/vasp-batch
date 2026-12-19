@@ -27,7 +27,7 @@ vbatch --task 33
 
 | 菜单 | 功能码 | 操作 |
 | --- | --- | --- |
-| 1 生成 VASP 任务文件 | `11` | 从当前目录读取单个任务，生成 VASP 输入和 `vasp6.1.0.sh`，NEB 和 Dimer 使用 `vtst_vasp6.1.0.sh` |
+| 1 生成 VASP 任务文件 | `11` | 从当前目录读取单个任务，生成 VASP 输入和 `vasp6.1.0.sh`；粗优化使用 `vasp5.4.1.sh`，NEB 和 Dimer 使用 `vtst_vasp6.1.0.sh` |
 | | `12` | 从 `./Input/` 批量读取结构，在当前目录创建各任务目录和 `sub_vasp.sh` |
 | 2 生成 LOBSTER 任务文件 | `21` | 在当前目录生成 `lobsterin` 和 `sub_lobster.sh` |
 | | `22` | 为当前目录中含 `WAVECAR`、`POSCAR` 或 `POTCAR` 的直接子目录生成 `lobsterin`，并生成 `./sub_lobster.sh` |
@@ -35,7 +35,7 @@ vbatch --task 33
 | | `32` | 立即汇总 LOBSTER ICOHP 到 `./icohp_summary.csv` |
 | | `33` | 立即提取已完成任务的结构到 `./CONTCARs/<子目录名>.vasp` |
 
-`11` 和 `12` 默认选择结构优化（`1`），NEB 另询问中间图像数（默认 4）。NEB 和 Dimer 的 VASP 批量脚本会传入 `--vtst`。`21` 和 `22` 的默认能量窗口为 `-15 5`，留空原子对使用 `cohpGenerator`。菜单自动生成提交脚本，MPI 核数取 `[slurm] ntasks`（默认 28），VASP 同时据此适配 `NCORE`。已有目标文件时，覆盖提示会显示文件总数和最多五个文件名，回车保留。按屏幕给出的 `sbatch` 命令提交。
+`11` 和 `12` 默认选择结构优化（`1`），选择 `9`（`coarse`）进行粗优化（VASP 5.4.1），NEB 另询问中间图像数（默认 4）。粗优化的 VASP 批量脚本会传入 `--coarse`，NEB 和 Dimer 会传入 `--vtst`。`21` 和 `22` 的默认能量窗口为 `-15 5`，留空原子对使用 `cohpGenerator`。菜单自动生成提交脚本，常规 MPI 核数取 `[slurm] ntasks`（默认 28），粗优化取 `[vasp_coarse] ntasks`（默认 28），VASP 同时据此适配 `NCORE`。已有目标文件时，覆盖提示会显示文件总数和最多五个文件名，回车保留。按屏幕给出的 `sbatch` 命令提交。
 
 `init`、`incar`、`run`、`status`、`lobster`、`script`、`config` 和 `doctor` 仍可直接通过 CLI 使用。
 
@@ -47,9 +47,9 @@ vbatch --task 33
 - **普通批量任务**读取 `Input/` 的直接子项，目录名不区分大小写。例如 `Input/slab.vasp`、`Input/bulk.cif` 和 `Input/oxide/POSCAR` 分别准备到 `./slab/`、`./bulk/` 和 `./oxide/`。源结构保留。复制和转换生成的 `POSCAR` 使用 LF。
 - **CIF 转换**调用 VASPKIT 任务 `105`。转换在临时目录中运行，完成后清理。 [VASPKIT 手册](https://vaspkit.com/tutorials.html#generate-poscar)
 
-- **KPOINTS** 计算目录中已有非空 `KPOINTS` 时直接沿用，无需确认，也不会覆盖。切换计算类型或强制覆盖 `INCAR` 时同样保留。文件缺失或为空且启用生成时，由 VASPKIT 任务 `102` 生成。`[kpoints] enabled` 默认为 `yes`。`scheme = 1` 使用 Monkhorst-Pack，默认的 `scheme = 2` 使用 Gamma 中心。DOS 和 ICOHP 使用 `dos_kspacing = 0.035`，其余计算使用 `kspacing = 0.035`，单位均为 `2π/Å`。`gamma_only = yes` 向 VASPKIT 传入间距 `0`，默认值为 `no`。INCAR 中的正值 `KSPACING` 或 `enabled = no` 会跳过生成。 [VASPKIT 手册](https://vaspkit.com/tutorials.html#generate-input-files)
+- **KPOINTS** 计算目录中已有非空 `KPOINTS` 时直接沿用，无需确认，也不会覆盖。切换计算类型或强制覆盖 `INCAR` 时同样保留。文件缺失或为空且启用生成时，由 VASPKIT 任务 `102` 生成。`[kpoints] enabled` 默认为 `yes`。`scheme = 1` 使用 Monkhorst-Pack，默认的 `scheme = 2` 使用 Gamma 中心。DOS 和 ICOHP 使用 `dos_kspacing = 0.035`，粗优化（`coarse`）使用 `coarse_kspacing = 0.06`（填 `0` 表示仅用 Gamma 点），其余计算使用 `kspacing = 0.035`，单位均为 `2π/Å`。`gamma_only = yes` 向 VASPKIT 传入间距 `0`，默认值为 `no`。INCAR 中的正值 `KSPACING` 或 `enabled = no` 会跳过生成。 [VASPKIT 手册](https://vaspkit.com/tutorials.html#generate-input-files)
 - **POTCAR** 计算目录中已有非空 `POTCAR` 时直接沿用，无需确认，也不会覆盖。切换计算类型或强制覆盖 `INCAR` 时同样保留。文件缺失或为空且启用生成时，由 VASPKIT 任务 `103` 根据 POSCAR 的元素顺序和 VASPKIT 的赝势库配置生成。`[potcar] enabled` 默认为 `yes`。 [VASPKIT 功能列表](https://vaspkit.com/features.html)
-- **固定原子** 默认启用（`[fix_atoms]` 下的 `enabled = yes`），适用于 `apply_types = opt,freq,dimer,neb`。
+- **固定原子** 默认启用（`[fix_atoms]` 下的 `enabled = yes`），适用于 `apply_types = opt,coarse,freq,dimer,neb`。
 
   `freq` 默认使用 `freq_mode = elements`。`freq_free_elements = H,C,N,O,S` 指定保持自由（`T T T`）的吸附物元素，其余元素的原子全部固定（`F F F`），覆盖基底的所有层。元素名可用逗号或空白分隔，不区分大小写。该模式直接重写 `POSCAR` 中的固定标记，包括先前 `opt` 留下的部分固定，无需调用 VASPKIT。设置 `freq_mode = vaspkit` 可改用任务 `402`。
 
@@ -79,7 +79,7 @@ vasp-batch extract calc_a calc_b --output structures
 
 `incar show TYPE` 查看模板，`incar apply DIR --set KEY=VALUE` 更新现有 INCAR。应用模板覆盖已有 INCAR 时使用 `--force`。给定 `--ntasks` 后，自动调整模板中的 NCORE，显式指定的 NCORE 会原样保留并检查整除关系。
 
-`run` 默认要求 Slurm，交互终端可以显式使用 `--local` 或 `ALLOW_LOCAL=1`。单进程且无 MPI 启动器时可以配置 `MPI_CMD=direct`。使用 `--binary vasp_gam` 或 `--binary vasp_ncl` 选取程序，`--vtst` 加载 VTST 环境。默认跳过已收敛作业，`--force` 可重算，`--fail-fast` 可遇错停止，`--result CSV` 可改用其他结果文件。
+`run` 默认要求 Slurm，交互终端可以显式使用 `--local` 或 `ALLOW_LOCAL=1`。单进程且无 MPI 启动器时可以配置 `MPI_CMD=direct`。使用 `--binary vasp_gam` 或 `--binary vasp_ncl` 选取程序，`--coarse` 加载 `[vasp_coarse]` 的 VASP 5.4.1 环境（`openmpi/1.8.8-intel2015u3`、`/apps/vasp/5.4.1`、`nodefile.$SLURM_JOB_ID`），`--vtst` 加载 VTST 环境。默认跳过已收敛作业，`--force` 可重算，`--fail-fast` 可遇错停止，`--result CSV` 可改用其他结果文件。
 
 重跑时会备份原 POSCAR，验证 CONTCAR 后才用于继续计算。静态和频率计算默认保留初始结构，如需用验证过的 CONTCAR 续算，使用 `--force-restart` 或 `FORCE_CONTCAR_RESTART=1`。NEB 默认仅重启中间图像，`--restart-endpoints` 启用端点重启。旧输出会归档，新的 `result.csv` 与完成时间以原子方式写入。作业状态包括 `FINISHED`、`UNCONVERGED` 和 `FAILED`，计算失败或未收敛时退出码默认非零。
 
@@ -97,7 +97,7 @@ vasp-batch script submit cp2k --input input.inp --dry-run
 
 `lobster init` 识别 POTCAR 或 POSCAR 中的元素，可设置能量窗口、基组、展宽与积分原子对。未指定原子对时默认使用 `cohpGenerator`。运行需要非空 WAVECAR，按 LOBSTER 的 `finished in` 结束标记确认完成。各自旋通道的绝对电荷溢出单独报告，高于 5% 时提示。ICOHP 汇总包含键对、周期平移、距离、各自旋积分值和总值。
 
-`script list` 列出九种求解器。生成脚本可覆盖节点数、进程数、每进程 CPU 数、分区、作业名、时限和输入。`--output` 指生成的脚本路径，`--stdout` 和 `--stderr` 指 Slurm 日志模式。批处理 VASP 与 LOBSTER 脚本需要计算节点能找到已安装的 `vasp-batch`，也可将 `VASP_BATCH_SOURCE` 指向共享文件系统上的仓库 `src` 目录。
+`script list` 列出十种求解器（含 `vasp-coarse`）。生成脚本可覆盖节点数、进程数、每进程 CPU 数、分区、作业名、时限和输入。`--output` 指生成的脚本路径，`--stdout` 和 `--stderr` 指 Slurm 日志模式。批处理 VASP 与 LOBSTER 脚本需要计算节点能找到已安装的 `vasp-batch`，也可将 `VASP_BATCH_SOURCE` 指向共享文件系统上的仓库 `src` 目录。
 
 原 `script/` 启动器修复了提交目录、输入检查、MPI 参数引用和退出码传播。CP2K 限制 OpenMP 线程并保留收敛摘要。Gaussian 优先寻找 g16，回退到 g09，并在退出时清理独立的 scratch。GROMACS 支持输入前缀，LAMMPS 在 Conda 初始化时临时关闭 nounset，RASPA 检查安装数据目录。
 
@@ -114,6 +114,6 @@ vasp-batch doctor . --ntasks 28
 
 配置优先级为 `--config FILE`、`VASP_BATCH_CONFIG`、当前目录的 `./vasp-batch.ini`、`~/.config/vasp-batch/config.ini`。用 `config init --local` 在项目目录生成带中文注释的配置，也可复制仓库中的 `config.ini.example` 为 `vasp-batch.ini`。用 `config path` 和 `config show` 查看当前路径和生效的设置。缺少的配置项沿用内置默认值。 [配置示例](config.ini.example)
 
-配置保留原集群的路径和模块，支持按求解器修改。VASP 运行时可用 `INTEL_SETVARS`、`VASP_BIN_DIR`、`VASP_MODULES`、`VASP_CMD`、`MPI_CMD`、`SKIP_DIRS` 和 `VTST_MODE` 覆盖环境。可将 setup 路径或模块列表设为空以停用相应初始化。LOBSTER 使用 `LOBSTER_CMD`，Gaussian 使用 `GAUSS_BIN` 和 `GAUSS_ROOT`。
+配置保留原集群的路径和模块，支持按求解器修改。粗优化环境通过 `[vasp_coarse]` 配置（默认 `partition = n28-5120`、`ntasks = 28`、`modules = openmpi/1.8.8-intel2015u3`、`bin_dir = /apps/vasp/5.4.1`、`output = %J.stdout`、`error = %J.stderr`、`use_machinefile = yes`）。VASP 运行时可用 `INTEL_SETVARS`、`VASP_BIN_DIR`、`VASP_MODULES`、`VASP_CMD`、`MPI_CMD`、`SKIP_DIRS`、`COARSE_MODE` 和 `VTST_MODE` 覆盖环境。可将 setup 路径或模块列表设为空以停用相应初始化。LOBSTER 使用 `LOBSTER_CMD`，Gaussian 使用 `GAUSS_BIN` 和 `GAUSS_ROOT`。
 
 `doctor` 检查 LF、shebang、输入文件、CONTCAR 和 INCAR 设置。缺少集群软件、VASPKIT 或 `nebmake.pl` 时会列出 `[INFO]`。如果只想检查源代码或运行测试，可用 `PYTHONPATH=src python3 -m unittest discover -s tests -v`。

@@ -507,8 +507,8 @@ def command_args(command, environment):
     return [str(Path(program).absolute())] + args[1:]
 
 
-def vasp_environment(config, vtst, local):
-    section = config["vasp_vtst" if vtst else "vasp"]
+def vasp_environment(config, vtst, local, coarse=False):
+    section = config["vasp_vtst" if vtst else ("vasp_coarse" if coarse else "vasp")]
     updates = {
         "INTEL_SETVARS": section["intel_setvars"],
         "VASP_BIN_DIR": section["bin_dir"],
@@ -531,11 +531,16 @@ def vasp_environment(config, vtst, local):
         bash = shutil.which("bash")
         if not bash:
             raise ValueError("Bash is required for Intel or VASP module setup")
+        module_load = (
+            'module load "${modules[@]}" >&2 || exit 2'
+            if coarse
+            else 'module purge >&2 && module load "${modules[@]}" >&2 || exit 2'
+        )
         shell = """
 if [[ -n $VASP_MODULES ]]; then
     type module >/dev/null 2>&1 || { echo "ERROR: module command unavailable" >&2; exit 2; }
     read -r -a modules <<< "$VASP_MODULES"
-    module purge >&2 && module load "${modules[@]}" >&2 || exit 2
+    """ + module_load + """
 fi
 if [[ -n $INTEL_SETVARS ]]; then
     intel_log=$(mktemp) || exit 2
@@ -673,21 +678,47 @@ def run_batch(args, config):
     if not targets:
         raise ValueError("No VASP calculations found")
     vtst = args.vtst or enabled(os.environ.get("VTST_MODE", "0"))
+    coarse = getattr(args, "coarse", False) or enabled(os.environ.get("COARSE_MODE", "0"))
+    if vtst and coarse:
+        raise ValueError("--vtst and --coarse cannot be used together")
+    if (
+        coarse and args.ntasks is None
+        and not os.environ.get("SLURM_NTASKS") and not os.environ.get("SLURM_NPROCS")
+        and not (local and not in_slurm)
+    ):
+        ntasks = positive_int(config["vasp_coarse"]["ntasks"])
     identifier = run_id()
     result_file = Path(args.result).resolve()
     fail_unconverged = config["vasp"].getboolean("fail_on_unconverged")
     runtime = None
+    nodefile = None
 
     def launch():
-        nonlocal runtime
+        nonlocal runtime, nodefile
         if runtime is None:
-            env = vasp_environment(config, vtst, local and not in_slurm)
+            env = vasp_environment(config, vtst, local and not in_slurm, coarse=coarse)
             command = command_args(args.binary or env["VASP_CMD"], env)
             if env["MPI_CMD"] == "direct":
                 if ntasks != 1:
                     raise ValueError("MPI_CMD=direct requires one MPI rank")
             else:
-                command = command_args(env["MPI_CMD"], env) + ["-np", str(ntasks)] + command
+                mpi_args = ["-np", str(ntasks)]
+                if (
+                    coarse
+                    and enabled(config["vasp_coarse"].get("use_machinefile", "yes"))
+                    and in_slurm
+                ):
+                    srun = shutil.which("srun", path=env.get("PATH"))
+                    if srun:
+                        listed = subprocess.run([srun, "hostname"], env=env, stdout=subprocess.PIPE, check=True)
+                        hosts = sorted(
+                            line.strip() for line in listed.stdout.decode("utf-8", errors="replace").splitlines()
+                            if line.strip()
+                        )
+                        nodefile = Path.cwd() / ("nodefile." + os.environ["SLURM_JOB_ID"])
+                        atomic_text(nodefile, "\n".join(hosts) + "\n")
+                        mpi_args = ["-n", str(ntasks), "-machinefile", str(nodefile.resolve())]
+                command = command_args(env["MPI_CMD"], env) + mpi_args + command
             _limits()
             runtime = env, command
         return runtime
@@ -720,7 +751,11 @@ def run_batch(args, config):
         print("Batch complete: total={}, failed={}, unconverged={}".format(len(rows), failed, unconverged))
         return int(bool(failed or (unconverged and fail_unconverged)))
 
-    if args.dry_run:
-        return process()
-    with file_lock(result_file.with_name("." + result_file.name + ".lock")):
-        return process()
+    try:
+        if args.dry_run:
+            return process()
+        with file_lock(result_file.with_name("." + result_file.name + ".lock")):
+            return process()
+    finally:
+        if nodefile is not None:
+            nodefile.unlink(missing_ok=True)

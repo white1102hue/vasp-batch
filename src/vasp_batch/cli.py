@@ -59,6 +59,7 @@ def _script_args(parser):
     parser.add_argument("--stderr", metavar="PATTERN", help="Slurm stderr path pattern")
     parser.add_argument("--binary", choices=vasp.BINARIES, help="VASP binary override")
     parser.add_argument("--vtst", action="store_true", help="use VTST with the vasp-batch solver")
+    parser.add_argument("--coarse", action="store_true", help="use the coarse VASP 5.4.1 environment with the vasp-batch solver")
     parser.add_argument("--dry-run", action="store_true", help="generate the script without invoking sbatch")
 
 
@@ -95,6 +96,7 @@ def build_parser():
     _directory_args(run)
     run.add_argument("--binary", choices=vasp.BINARIES)
     run.add_argument("--vtst", action="store_true", help="use the configured VTST environment")
+    run.add_argument("--coarse", action="store_true", help="use the configured coarse VASP 5.4.1 environment")
     run.add_argument("--ntasks", type=_positive, help="number of MPI ranks")
     run.add_argument("--force", action="store_true", help="rerun jobs that already converged")
     run.add_argument("--force-restart", action="store_true", help="permit a validated restart for static/frequency jobs")

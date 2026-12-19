@@ -28,6 +28,7 @@ VASP_TYPES = (
     ("icohp", "ICOHP / LOBSTER 前置单点"),
     ("neb", "过渡态搜索 (CI-NEB / VTST)"),
     ("dimer", "过渡态搜索 (Dimer / VTST)"),
+    ("coarse", "粗优化 (VASP 5.4.1)"),
 )
 
 
@@ -72,9 +73,9 @@ def _vasp_type():
         print("  {}) {:6} — {}".format(number, name, label))
     while True:
         choice = _ask("计算类型", "1")
-        if len(choice) == 1 and choice in "12345678":
+        if choice.isdigit() and 1 <= int(choice) <= len(VASP_TYPES):
             return VASP_TYPES[int(choice) - 1][0]
-        print("请输入 1–8。")
+        print("请输入 1–{}。".format(len(VASP_TYPES)))
 
 
 def _skip_dirs(settings):
@@ -137,9 +138,9 @@ def _existing(paths):
 
 
 def _write_script(path, settings, config_path, solver, *, overwrite, ntasks=None,
-                  default_args=(), vtst=False):
+                  default_args=(), vtst=False, coarse=False):
     args = Namespace(solver=solver, config=config_path, input=None, ntasks=ntasks,
-                     vtst=vtst, binary=None, nodes=None, ntasks_per_node=None,
+                     vtst=vtst, coarse=coarse, binary=None, nodes=None, ntasks_per_node=None,
                      cpus_per_task=None, job_name=None, partition=None, time=None,
                      stdout=None, stderr=None, account=None)
     content = slurm.generate(args, settings, default_args=default_args)
@@ -152,7 +153,7 @@ def _write_script(path, settings, config_path, solver, *, overwrite, ntasks=None
 
 
 def _job_files(root, targets, filename, write_input, settings, config_path, *,
-               solver, batch, ntasks=None, vtst=False, extra_outputs=()):
+               solver, batch, ntasks=None, vtst=False, coarse=False, extra_outputs=()):
     input_paths = [directory / filename for directory in targets]
     script = root / slurm.SOLVERS[solver][0]
     existing = _existing(input_paths + list(extra_outputs) + [script])
@@ -180,9 +181,9 @@ def _job_files(root, targets, filename, write_input, settings, config_path, *,
         print("保留 {}".format(script))
     elif usable:
         names = tuple("./" + directory.name for directory in usable) if batch else ()
-        default_args = ("--vtst",) + names if vtst else names
+        default_args = ("--vtst",) + names if vtst else (("--coarse",) + names if coarse else names)
         _write_script(script, settings, config_path, solver, overwrite=script in existing,
-                      ntasks=ntasks, default_args=default_args, vtst=vtst)
+                      ntasks=ntasks, default_args=default_args, vtst=vtst, coarse=coarse)
     return int(bool(failed))
 
 
@@ -236,13 +237,15 @@ def _vasp_files(settings, config_path, *, batch):
         _preview(list(sources))
     else:
         sources = {root: None if template == "neb" else prep.structure_source(root)}
-    ntasks = vasp.positive_int(settings["slurm"]["ntasks"])
+    coarse = template == "coarse"
+    ntasks = vasp.positive_int(settings["vasp_coarse"]["ntasks"] if coarse else settings["slurm"]["ntasks"])
     vtst = template in {"neb", "dimer"}
-    solver = "vasp-batch" if batch else ("vasp-vtst" if vtst else "vasp")
+    solver = "vasp-batch" if batch else ("vasp-vtst" if vtst else ("vasp-coarse" if coarse else "vasp"))
     return _job_files(
         root, sources, "INCAR", partial(_prepare_vasp, template=template, settings=settings,
                                         ntasks=ntasks, neb_images=neb_images, sources=sources, batch=batch),
         settings, config_path, solver=solver, batch=batch, ntasks=ntasks, vtst=batch and vtst,
+        coarse=batch and coarse,
         extra_outputs=_vasp_extra_outputs(sources, template, settings, neb_images),
     )
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vasp-batch"
-version = "1.0.0"
+version = "1.1.0"
 description = "VASP and LOBSTER batch workflows and Slurm launchers for Linux HPC"
 readme = "README.md"
 requires-python = ">=3.8"

@@ -7,7 +7,7 @@ from pathlib import Path
 from .config import atomic_text
 
 
-TEMPLATES = ("cell", "dimer", "dos", "freq", "icohp", "neb", "opt", "single")
+TEMPLATES = ("cell", "coarse", "dimer", "dos", "freq", "icohp", "neb", "opt", "single")
 ASSIGNMENT = re.compile(r"^(\s*)([A-Za-z][A-Za-z0-9_]*)(\s*=\s*)(.*?)([ \t]*)$")
 INTEGER_TAGS = ("IBRION", "ICHARG", "IMAGES", "ISMEAR", "KPAR", "NCORE", "NELM", "NSW")
 REAL_TAGS = ("KSPACING", "POTIM")

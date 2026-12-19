@@ -193,6 +193,11 @@ def generate_kpoints(directory, calc_type, settings, *, incar_tags=None, poscar_
     scheme = _choice(cfg, "scheme", ("1", "2"))
     if cfg.getboolean("gamma_only"):
         spacing = "0"
+    elif calc_type == "coarse":
+        raw = incar.real(cfg.get("coarse_kspacing", "0.06"))
+        if raw < 0:
+            raise ValueError("KPOINTS spacing must be non-negative")
+        spacing = "0" if raw == 0 else raw
     else:
         spacing = incar.real(cfg["dos_kspacing" if calc_type in {"dos", "icohp"} else "kspacing"])
         if spacing <= 0:

@@ -70,7 +70,7 @@ if (( use_pip )); then
 else
     cp -R -- "$repo/src/vasp_batch" "$stage/package/vasp_batch"
 fi
-printf '%s\n' 'vasp-batch 1.0.0' > "$stage/package/.vasp-batch-install"
+printf '%s\n' 'vasp-batch 1.1.0' > "$stage/package/.vasp-batch-install"
 
 for command in vasp-batch vbatch; do
     {

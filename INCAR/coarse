@@ -1,0 +1,38 @@
+#### initial I/O ####
+SYSTEM = coarse
+NCORE  = 14
+ISTART = 0
+ICHARG = 2
+
+LWAVE  = .FALSE.
+LCHARG = .FALSE.
+
+
+#### Electronic relaxation ####
+PREC   = Normal
+ENCUT  = 350
+EDIFF  = 1E-4
+NELM   = 150
+ALGO   = Fast
+LREAL  = Auto
+
+ISMEAR = 1              # Metal: 1; non-metal: 0
+SIGMA  = 0.2            # Metal: 0.2; non-metal: 0.05
+
+ISYM   = 0
+IVDW   = 12
+
+LDIPOL = .TRUE.
+IDIPOL = 3
+
+
+#### Ionic relaxation ####
+EDIFFG = -0.05
+IBRION = 2
+POTIM  = 0.3
+NSW    = 200
+ISIF   = 2
+
+
+#### Magnetism ####
+ISPIN  = 2              # Spin
