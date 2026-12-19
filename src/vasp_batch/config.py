@@ -37,6 +37,8 @@ DEFAULTS = {
         "restart_endpoints": "no",
         "allow_local": "no",
         "fail_on_unconverged": "yes",
+        "use_machinefile": "no",
+        "machinefile_flag": "-f",
     },
     "vasp_vtst": {
         "intel_setvars": "",
@@ -56,6 +58,7 @@ DEFAULTS = {
         "modules": "openmpi/1.8.8-intel2015u3",
         "command": "vasp_std",
         "use_machinefile": "yes",
+        "machinefile_flag": "-machinefile",
     },
     "lobster": {
         "command": "lobster",
@@ -147,6 +150,8 @@ CONFIG_COMMENTS = {
         "Intel 环境初始化脚本。", "VASP 可执行文件目录。", "环境模块，用空格分隔。",
         "VASP 命令或路径。", "批量扫描时忽略的目录名模式。", "续算时是否更新 NEB 端点。",
         "是否允许在 Slurm 外运行。", "未收敛时是否返回非零退出码。",
+        "Slurm 下是否用 srun 生成 nodefile 并传给 mpirun。",
+        "mpirun 指定 nodefile 的参数（Intel MPI 用 -f，OpenMPI 用 -machinefile）。",
     ),
     "vasp_vtst": (
         "带 VTST 的 VASP，用于 NEB 和 Dimer。",
@@ -158,6 +163,7 @@ CONFIG_COMMENTS = {
         "标准输出文件名。", "标准错误文件名。", "Intel 环境初始化脚本。",
         "VASP 可执行文件目录。", "环境模块，用空格分隔。", "VASP 命令或路径。",
         "Slurm 下是否用 srun 生成 nodefile 并传给 mpirun -machinefile。",
+        "mpirun 指定 nodefile 的参数（OpenMPI 1.8.8 用 -machinefile）。",
     ),
     "lobster": (
         "LOBSTER 运行和 lobsterin 参数。",

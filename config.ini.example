@@ -39,6 +39,10 @@ restart_endpoints = no
 allow_local = no
 # 未收敛时是否返回非零退出码。
 fail_on_unconverged = yes
+# Slurm 下是否用 srun 生成 nodefile 并传给 mpirun。
+use_machinefile = no
+# mpirun 指定 nodefile 的参数（Intel MPI 用 -f，OpenMPI 用 -machinefile）。
+machinefile_flag = -f
 
 # 带 VTST 的 VASP，用于 NEB 和 Dimer。
 [vasp_vtst]
@@ -75,6 +79,8 @@ modules = openmpi/1.8.8-intel2015u3
 command = vasp_std
 # Slurm 下是否用 srun 生成 nodefile 并传给 mpirun -machinefile。
 use_machinefile = yes
+# mpirun 指定 nodefile 的参数（OpenMPI 1.8.8 用 -machinefile）。
+machinefile_flag = -machinefile
 
 # LOBSTER 运行和 lobsterin 参数。
 [lobster]

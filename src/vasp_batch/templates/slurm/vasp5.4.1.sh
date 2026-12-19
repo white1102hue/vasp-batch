@@ -16,6 +16,12 @@ echo "  The job was running at ${SLURM_JOB_NODELIST:-localhost} "
 
 NPROCS="${SLURM_NTASKS:-${SLURM_NPROCS:-28}}"
 MPI_CMD=${MPI_CMD:-mpirun}
+VASP_USE_MACHINEFILE=${VASP_USE_MACHINEFILE-yes}
+VASP_MACHINEFILE_FLAG=${VASP_MACHINEFILE_FLAG--machinefile}
+use_machinefile=0
+case "${VASP_USE_MACHINEFILE,,}" in
+    1|yes|true|on) use_machinefile=1 ;;
+esac
 
 module_list="${VASP_MODULES-openmpi/1.8.8-intel2015u3}"
 if [[ -n "$module_list" ]]; then
@@ -65,11 +71,11 @@ ulimit -s unlimited 2>/dev/null || echo "WARNING: could not raise stack limit." 
 ulimit -l unlimited 2>/dev/null || echo "WARNING: could not raise locked-memory limit." >&2
 
 status=0
-if [[ -n "${SLURM_JOB_ID:-}" ]] && command -v srun >/dev/null 2>&1; then
+if (( use_machinefile )) && [[ -n "${SLURM_JOB_ID:-}" ]] && command -v srun >/dev/null 2>&1; then
     nodefile="nodefile.${SLURM_JOB_ID}"
     trap 'rm -f -- "$nodefile"' EXIT
     srun hostname | sort > "$nodefile" || exit 2
-    "$MPI_CMD" -n "$NPROCS" -machinefile "$nodefile" "$VASP_EXE" "$@" > vasp.out 2>&1 || status=$?
+    "$MPI_CMD" -n "$NPROCS" "$VASP_MACHINEFILE_FLAG" "$nodefile" "$VASP_EXE" "$@" > vasp.out 2>&1 || status=$?
     rm -f -- "$nodefile"
     trap - EXIT
 else

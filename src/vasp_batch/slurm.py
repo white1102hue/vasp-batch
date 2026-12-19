@@ -26,6 +26,8 @@ SOLVERS = {
 VASP_ENV = {
     "INTEL_SETVARS": "intel_setvars", "VASP_BIN_DIR": "bin_dir",
     "VASP_MODULES": "modules", "VASP_CMD": "command",
+    "VASP_USE_MACHINEFILE": "use_machinefile",
+    "VASP_MACHINEFILE_FLAG": "machinefile_flag",
 }
 ENVIRONMENT = {
     "vasp": VASP_ENV,
@@ -121,7 +123,7 @@ def generate(args, config, *, default_args=()):
     lines = [shebang] + [
         "#SBATCH --{}={}".format(key, _directive(value)) for key, value in directives.items() if value
     ]
-    values = {name: settings[key] for name, key in ENVIRONMENT[solver].items()}
+    values = {name: settings.get(key, "") for name, key in ENVIRONMENT[solver].items()}
     if solver not in ("lobster", "gaussian", "raspa"):
         values["MPI_CMD"] = slurm["mpi_cmd"]
     if solver in ("vasp-batch", "lobster"):

@@ -514,6 +514,8 @@ def vasp_environment(config, vtst, local, coarse=False):
         "VASP_BIN_DIR": section["bin_dir"],
         "VASP_MODULES": section["modules"],
         "VASP_CMD": section["command"],
+        "VASP_USE_MACHINEFILE": section.get("use_machinefile", "no"),
+        "VASP_MACHINEFILE_FLAG": section.get("machinefile_flag", "-machinefile" if coarse else "-f"),
         "MPI_CMD": config["slurm"]["mpi_cmd"],
     }
     env = os.environ.copy()
@@ -533,7 +535,7 @@ def vasp_environment(config, vtst, local, coarse=False):
             raise ValueError("Bash is required for Intel or VASP module setup")
         module_load = (
             'module load "${modules[@]}" >&2 || exit 2'
-            if coarse
+            if coarse or enabled(env.get("VASP_USE_MACHINEFILE", "no"))
             else 'module purge >&2 && module load "${modules[@]}" >&2 || exit 2'
         )
         shell = """
@@ -559,7 +561,7 @@ env -0
         loaded = dict(os.fsdecode(item).split("=", 1) for item in snapshot.split(b"\0") if b"=" in item)
         if not loaded:
             raise ValueError("Cluster setup did not return its environment")
-        for key in ("VASP_CMD", "MPI_CMD", "VASP_BIN_DIR"):
+        for key in ("VASP_CMD", "MPI_CMD", "VASP_BIN_DIR", "VASP_USE_MACHINEFILE", "VASP_MACHINEFILE_FLAG"):
             loaded.setdefault(key, env[key])
         env = loaded
     if env["VASP_BIN_DIR"]:
@@ -704,8 +706,7 @@ def run_batch(args, config):
             else:
                 mpi_args = ["-np", str(ntasks)]
                 if (
-                    coarse
-                    and enabled(config["vasp_coarse"].get("use_machinefile", "yes"))
+                    enabled(env.get("VASP_USE_MACHINEFILE", "no"))
                     and in_slurm
                 ):
                     srun = shutil.which("srun", path=env.get("PATH"))
@@ -717,7 +718,8 @@ def run_batch(args, config):
                         )
                         nodefile = Path.cwd() / ("nodefile." + os.environ["SLURM_JOB_ID"])
                         atomic_text(nodefile, "\n".join(hosts) + "\n")
-                        mpi_args = ["-n", str(ntasks), "-machinefile", str(nodefile.resolve())]
+                        flag = env.get("VASP_MACHINEFILE_FLAG") or ("-machinefile" if coarse else "-f")
+                        mpi_args = ["-n" if coarse else "-np", str(ntasks), flag, str(nodefile.resolve())]
                 command = command_args(env["MPI_CMD"], env) + mpi_args + command
             _limits()
             runtime = env, command
