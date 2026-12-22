@@ -35,7 +35,7 @@ vbatch --task 33
 | | `32` | 立即汇总 LOBSTER ICOHP 到 `./icohp_summary.csv` |
 | | `33` | 立即提取已完成任务的结构到 `./CONTCARs/<子目录名>.vasp` |
 
-`11` 和 `12` 默认选择结构优化（`1`），选择 `9`（`coarse`）进行粗优化（VASP 5.4.1），NEB 另询问中间图像数（默认 4）。粗优化的 VASP 批量脚本会传入 `--coarse`，NEB 和 Dimer 会传入 `--vtst`。`21` 和 `22` 的默认能量窗口为 `-15 5`，留空原子对使用 `cohpGenerator`。菜单自动生成提交脚本，常规 MPI 核数取 `[slurm] ntasks`（默认 28），粗优化取 `[vasp_coarse] ntasks`（默认 28），VASP 同时据此适配 `NCORE`。已有目标文件时，覆盖提示会显示文件总数和最多五个文件名，回车保留。按屏幕给出的 `sbatch` 命令提交。
+`11` 和 `12` 默认选择结构优化（`1`），选择 `9`（`coarse`）进行粗优化（VASP 5.4.1），NEB 另询问中间图像数（默认 4）。粗优化的 VASP 批量脚本会传入 `--coarse`，NEB 和 Dimer 会传入 `--vtst`。`21` 和 `22` 的默认能量窗口为 `-15 5`，留空原子对使用 `cohpGenerator`。菜单自动生成提交脚本，常规 MPI 核数取 `[slurm] ntasks`（默认 28），粗优化取 `[vasp_coarse] ntasks`（默认 14），VASP 同时据此适配 `NCORE`。已有目标文件时，覆盖提示会显示文件总数和最多五个文件名，回车保留。按屏幕给出的 `sbatch` 命令提交。
 
 `init`、`incar`、`run`、`status`、`lobster`、`script`、`config` 和 `doctor` 仍可直接通过 CLI 使用。
 
@@ -114,6 +114,6 @@ vasp-batch doctor . --ntasks 28
 
 配置优先级为 `--config FILE`、`VASP_BATCH_CONFIG`、当前目录的 `./vasp-batch.ini`、`~/.config/vasp-batch/config.ini`。用 `config init --local` 在项目目录生成带中文注释的配置，也可复制仓库中的 `config.ini.example` 为 `vasp-batch.ini`。用 `config path` 和 `config show` 查看当前路径和生效的设置。缺少的配置项沿用内置默认值。 [配置示例](config.ini.example)
 
-配置保留原集群的路径和模块，支持按求解器修改。粗优化环境通过 `[vasp_coarse]` 配置（默认 `partition = n28-5120`、`ntasks = 28`、`modules = openmpi/1.8.8-intel2015u3`、`bin_dir = /apps/vasp/5.4.1`、`output = %J.stdout`、`error = %J.stderr`、`use_machinefile = yes`）。VASP 运行时可用 `INTEL_SETVARS`、`VASP_BIN_DIR`、`VASP_MODULES`、`VASP_CMD`、`MPI_CMD`、`SKIP_DIRS`、`COARSE_MODE` 和 `VTST_MODE` 覆盖环境。可将 setup 路径或模块列表设为空以停用相应初始化。LOBSTER 使用 `LOBSTER_CMD`，Gaussian 使用 `GAUSS_BIN` 和 `GAUSS_ROOT`。
+配置保留原集群的路径和模块，支持按求解器修改。粗优化环境通过 `[vasp_coarse]` 配置（默认 `partition = n28-5120`、`ntasks = 14`、`modules = openmpi/1.8.8-intel2015u3`、`bin_dir = /apps/vasp/5.4.1`、`output = %J.stdout`、`error = %J.stderr`、`use_machinefile = yes`）。VASP 运行时可用 `INTEL_SETVARS`、`VASP_BIN_DIR`、`VASP_MODULES`、`VASP_CMD`、`MPI_CMD`、`SKIP_DIRS`、`COARSE_MODE` 和 `VTST_MODE` 覆盖环境。可将 setup 路径或模块列表设为空以停用相应初始化。LOBSTER 使用 `LOBSTER_CMD`，Gaussian 使用 `GAUSS_BIN` 和 `GAUSS_ROOT`。
 
 `doctor` 检查 LF、shebang、输入文件、CONTCAR 和 INCAR 设置。缺少集群软件、VASPKIT 或 `nebmake.pl` 时会列出 `[INFO]`。如果只想检查源代码或运行测试，可用 `PYTHONPATH=src python3 -m unittest discover -s tests -v`。

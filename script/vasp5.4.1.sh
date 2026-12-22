@@ -1,8 +1,8 @@
 #!/bin/bash
 #SBATCH --job-name=vasp_coarse
 #SBATCH --nodes=1
-#SBATCH --ntasks=28
-#SBATCH --ntasks-per-node=28
+#SBATCH --ntasks=14
+#SBATCH --ntasks-per-node=14
 #SBATCH --cpus-per-task=1
 #SBATCH --partition=n28-5120
 #SBATCH --error=%J.stderr
@@ -14,7 +14,7 @@ echo "  JOBID: ${SLURM_JOB_ID:-local}"
 echo "  The job was started at $(date)"
 echo "  The job was running at ${SLURM_JOB_NODELIST:-localhost} "
 
-NPROCS="${SLURM_NTASKS:-${SLURM_NPROCS:-28}}"
+NPROCS="${SLURM_NTASKS:-${SLURM_NPROCS:-14}}"
 MPI_CMD=${MPI_CMD:-mpirun}
 VASP_USE_MACHINEFILE=${VASP_USE_MACHINEFILE-yes}
 VASP_MACHINEFILE_FLAG=${VASP_MACHINEFILE_FLAG--machinefile}

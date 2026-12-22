@@ -60,7 +60,7 @@ command = vasp_std
 # 节点数。
 nodes = 1
 # MPI 进程总数。
-ntasks = 28
+ntasks = 14
 # 每个 MPI 进程的 CPU 数。
 cpus_per_task = 1
 # 分区，多个分区用逗号分隔。

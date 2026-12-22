@@ -48,7 +48,7 @@ DEFAULTS = {
     },
     "vasp_coarse": {
         "nodes": "1",
-        "ntasks": "28",
+        "ntasks": "14",
         "cpus_per_task": "1",
         "partition": "n28-5120",
         "output": "%J.stdout",

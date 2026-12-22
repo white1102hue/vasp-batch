@@ -1,6 +1,6 @@
 #### initial I/O ####
 SYSTEM = coarse
-NCORE  = 14
+NCORE  = 7
 ISTART = 0
 ICHARG = 2
 
